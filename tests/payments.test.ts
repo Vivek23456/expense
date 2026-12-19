@@ -21,7 +21,7 @@ const pay = (id: string, from: string, to: string, amountMinor: number): Payment
 function goa(): TripState {
   let s = P.reduce((acc, p) => tripReducer(acc, { type: "person/add", id: p.id, name: p.name }), initialTrip);
   const add = (id: string, amountMinor: number, paidBy: string, splitAmong: string[] = []) =>
-    (s = tripReducer(s, { type: "expense/add", id, expense: { title: id, amountMinor, paidBy, splitAmong, category: "food", date: "2026-12-19" } }));
+    (s = tripReducer(s, { type: "expense/add", id, expense: { title: id, amountMinor, paidBy: { [paidBy]: amountMinor }, splitAmong, category: "food", date: "2026-12-19" } }));
   add("hotel", 600000, "v");
   add("dinner", 150000, "r");
   add("petrol", 90000, "p", ["v", "p"]);

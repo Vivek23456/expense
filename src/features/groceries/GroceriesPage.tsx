@@ -107,6 +107,8 @@ export default function GroceriesPage() {
             paidBy={state.paidBy}
             split={split}
             transfers={transfers}
+            partPayers={state.partPayers}
+            onSetPartPayer={(id, amountMinor) => dispatch({ type: "partPayer/set", id, amountMinor })}
             payments={state.payments}
             onRecordPayment={(payment) => dispatch({ type: "payment/add", id: newId(), payment })}
             onRemovePayment={(id) => dispatch({ type: "payment/remove", id })}

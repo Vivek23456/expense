@@ -29,14 +29,40 @@ export function computeSplit(items: readonly GroceryItem[], people: readonly Per
 }
 
 /**
- * Net balance per person: positive = should receive money, negative = should pay.
- * The whole grocery bill was paid by one person. Balances always sum to zero.
+ * How much each person paid at the till: every part-payer paid their amount and
+ * the main payer paid what was left. Always adds up to the bill total.
  */
-export function computeBalances(split: SplitResult, paidBy: string | null): Map<string, number> {
+export function computePaid(
+  total: number,
+  paidBy: string | null,
+  partPayers: Readonly<Record<string, number>> = {},
+): Map<string, number> {
+  const paid = new Map<string, number>();
+  if (paidBy === null) return paid;
+  let others = 0;
+  for (const [id, amount] of Object.entries(partPayers)) {
+    if (id === paidBy) continue;
+    paid.set(id, amount);
+    others += amount;
+  }
+  paid.set(paidBy, total - others); // the rest (negative only if others overpaid the bill)
+  return paid;
+}
+
+/**
+ * Net balance per person: positive = should receive money, negative = should pay.
+ * Balances always sum to zero.
+ */
+export function computeBalances(
+  split: SplitResult,
+  paidBy: string | null,
+  partPayers: Readonly<Record<string, number>> = {},
+): Map<string, number> {
   const balances = new Map<string, number>();
   for (const [id, amount] of split.owed) balances.set(id, -amount);
-  if (paidBy !== null && balances.has(paidBy)) {
-    balances.set(paidBy, (balances.get(paidBy) ?? 0) + split.total);
+  if (paidBy === null || !balances.has(paidBy)) return balances;
+  for (const [id, amount] of computePaid(split.total, paidBy, partPayers)) {
+    if (balances.has(id)) balances.set(id, balances.get(id)! + amount);
   }
   return balances;
 }

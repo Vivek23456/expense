@@ -1,3 +1,4 @@
+import { cleanContributions, isPayer, validateContributions } from "../../../lib/payers";
 import { addPayment, involvedInPayments, type NewPayment } from "../../../lib/payments";
 import { normaliseSharers, validatePersonName } from "../../../lib/people";
 import type { Expense, NewExpense, TripState } from "./types";
@@ -20,7 +21,7 @@ export const initialTrip: TripState = { tripName: "My trip", people: [], expense
 /** A person who paid for something cannot be removed, or that money would vanish from the totals. */
 export function removeBlockedReason(state: TripState, personId: string): string | null {
   const name = state.people.find((p) => p.id === personId)?.name ?? "This person";
-  const count = state.expenses.filter((e) => e.paidBy === personId).length;
+  const count = state.expenses.filter((e) => isPayer(e.paidBy, personId)).length;
   if (count > 0)
     return `${name} paid for ${count} ${count === 1 ? "expense" : "expenses"}. Delete or reassign ${count === 1 ? "it" : "them"} first.`;
   const pays = involvedInPayments(state.payments, personId);
@@ -28,10 +29,16 @@ export function removeBlockedReason(state: TripState, personId: string): string 
   return null;
 }
 
-/** Ensures the payer exists and the split list is valid; returns null when the expense can't be stored. */
+/** Ensures the payers add up to the amount and the split list is valid; returns null when the expense can't be stored. */
 function sanitise(expense: NewExpense, state: TripState): NewExpense | null {
-  if (!state.people.some((p) => p.id === expense.paidBy)) return null;
-  return { ...expense, title: expense.title.trim(), splitAmong: normaliseSharers(expense.splitAmong, state.people) };
+  const paidBy = cleanContributions(expense.paidBy, state.people);
+  if (validateContributions(expense.amountMinor, paidBy, state.people) !== null) return null;
+  return {
+    ...expense,
+    title: expense.title.trim(),
+    paidBy,
+    splitAmong: normaliseSharers(expense.splitAmong, state.people),
+  };
 }
 
 export function tripReducer(state: TripState, action: TripAction): TripState {

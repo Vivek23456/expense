@@ -1,3 +1,4 @@
+import type { Contributions } from "../../../lib/payers";
 import type { Payment } from "../../../lib/payments";
 import type { Person } from "../../../lib/people";
 import type { Split } from "../lib/split";
@@ -25,7 +26,8 @@ export interface Expense {
   title: string;
   amountMinor: number;
   category: CategoryId;
-  paidBy: string;
+  /** Who paid how much (paise). One or several people; adds up to amountMinor. */
+  paidBy: Contributions;
   split: Split;
   /** ISO date, YYYY-MM-DD. */
   date: string;

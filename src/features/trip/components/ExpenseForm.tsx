@@ -2,7 +2,9 @@ import { motion } from "motion/react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Field, FieldError } from "../../../components/Field";
 import { todayISO } from "../../../lib/dates";
+import { PayerRows, PayerSelect } from "../../../components/Payers";
 import { formatMoney, minorToInput, parsePrice } from "../../../lib/money";
+import { draftFrom, readDraft, type PayerDraft } from "../../../lib/payers";
 import { toggleSharer, type Person } from "../../../lib/people";
 import { resolveSharers, splitEvenly } from "../../../lib/settle";
 import { CATEGORIES, type CategoryId, type Expense, type NewExpense } from "../model/types";
@@ -22,20 +24,20 @@ export function ExpenseForm({ people, editing, onSubmit, onCancelEdit }: Props) 
   const [title, setTitle] = useState(editing?.title ?? "");
   const [amount, setAmount] = useState(editing ? minorToInput(editing.amountMinor) : "");
   const [category, setCategory] = useState<CategoryId>(editing?.category ?? "food");
-  const [paidByChoice, setPaidBy] = useState(editing?.paidBy ?? "");
+  const [payerDraft, setPayerDraft] = useState<PayerDraft>(() => draftFrom(editing?.paidBy ?? null, people));
   const [splitAmong, setSplitAmong] = useState<string[]>(editing?.splitAmong ?? []);
   const [date, setDate] = useState(editing?.date ?? todayISO());
   const [showErrors, setShowErrors] = useState(false);
   const [splitError, setSplitError] = useState<string | null>(null);
 
   // If the chosen payer was removed, fall back to the first person.
-  const paidBy = people.some((p) => p.id === paidByChoice) ? paidByChoice : (people[0]?.id ?? "");
   const sharers = resolveSharers(splitAmong, people);
   const sharerIds = new Set(sharers.map((p) => p.id));
 
   const trimmed = title.trim();
   const titleError = trimmed === "" ? "What was it for?" : trimmed.length > MAX_TITLE ? "Title is too long" : null;
   const amountResult = parsePrice(amount);
+  const payerResult = readDraft(payerDraft, amountResult.ok ? amountResult.value : null, people);
   const dateError = /^\d{4}-\d{2}-\d{2}$/.test(date) ? null : "Pick a date";
 
   const errors = {
@@ -71,15 +73,17 @@ export function ExpenseForm({ people, editing, onSubmit, onCancelEdit }: Props) 
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (titleError || !amountResult.ok || dateError || !paidBy) {
+    if (titleError || !amountResult.ok || dateError || !payerResult.ok) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ title: trimmed, amountMinor: amountResult.value, category, paidBy, splitAmong, date });
+    onSubmit({ title: trimmed, amountMinor: amountResult.value, category, paidBy: payerResult.contributions, splitAmong, date });
     if (!editing) {
       // Keep payer, category, date and split: the next expense is usually similar.
       setTitle("");
       setAmount("");
+      // Several-payer amounts never fit the next expense; keep the people, clear the amounts.
+      if (payerDraft.mode === "multiple") setPayerDraft((d) => ({ ...d, raw: {} }));
       setShowErrors(false);
       titleRef.current?.focus();
     }
@@ -118,19 +122,22 @@ export function ExpenseForm({ people, editing, onSubmit, onCancelEdit }: Props) 
         </Field>
 
         <Field id={`${uid}-paid`} label="Paid by" error={null} className="ms-e-paid">
-          <select id={`${uid}-paid`} value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          <PayerSelect id={`${uid}-paid`} people={people} draft={payerDraft} onChange={setPayerDraft} />
         </Field>
 
         <Field id={`${uid}-date`} label="Date" error={errors.date} className="ms-e-date">
           <input id={`${uid}-date`} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
       </div>
+
+
+      <PayerRows
+        people={people}
+        amount={amountResult.ok ? amountResult.value : null}
+        draft={payerDraft}
+        onChange={setPayerDraft}
+        error={showErrors && !payerResult.ok ? payerResult.error : null}
+      />
 
       <fieldset className="ms-fieldset">
         <legend>Category</legend>

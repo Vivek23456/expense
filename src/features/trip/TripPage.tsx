@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PeoplePanel } from "../../components/PeoplePanel";
 import { UndoToast } from "../../components/UndoToast";
 import { useConfirmTap, useUndo } from "../../hooks/useUndo";
+import { describePayers } from "../../lib/payers";
 import { newId } from "../../lib/storage";
 import { ExpenseForm } from "./components/ExpenseForm";
 import { ExpenseRows } from "../../components/ExpenseRows";
@@ -19,7 +20,6 @@ export default function TripPage() {
   const clear = useConfirmTap();
 
   const editing = state.expenses.find((e) => e.id === editingId) ?? null;
-  const nameOf = (id: string) => state.people.find((p) => p.id === id)?.name ?? "Someone";
 
   function handleSubmit(expense: NewExpense) {
     if (editing) {
@@ -105,7 +105,7 @@ export default function TripPage() {
                 amountMinor: e.amountMinor,
                 icon: cat.icon,
                 iconLabel: cat.label,
-                meta: `${nameOf(e.paidBy)} paid · ${split} · ${formatShortDate(e.date)}`,
+                meta: `${describePayers(e.paidBy, state.people)} · ${split} · ${formatShortDate(e.date)}`,
               };
             })}
             total={ledger.total}

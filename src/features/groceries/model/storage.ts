@@ -29,7 +29,15 @@ export function parseState(raw: unknown): BillState {
     typeof raw.paidBy === "string" && people.some((p) => p.id === raw.paidBy) ? raw.paidBy : (people[0]?.id ?? null);
   const payments = parsePayments(raw.payments, people);
   if (payments === null) return initialState;
-  return { items: raw.items as GroceryItem[], people, paidBy, payments };
+  const partPayers = raw.partPayers === undefined ? {} : raw.partPayers; // older saves have none
+  if (
+    !isObj(partPayers) ||
+    !Object.entries(partPayers).every(
+      ([id, v]) => id !== paidBy && people.some((p) => p.id === id) && isInt(v, 1, MAX_UNIT_PRICE_MINOR),
+    )
+  )
+    return initialState;
+  return { items: raw.items as GroceryItem[], people, paidBy, partPayers: partPayers as Record<string, number>, payments };
 }
 
 export const loadState = () => loadJSON(STORAGE_KEY, parseState, initialState);

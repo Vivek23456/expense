@@ -23,6 +23,11 @@ export interface BillState {
   people: Person[];
   /** Person id of whoever paid the grocery bill. */
   paidBy: string | null;
+  /**
+   * Other people who paid PART of the bill (paise). The main payer (paidBy)
+   * covers whatever is left: total − sum(partPayers).
+   */
+  partPayers: Record<string, number>;
   /** Settle-up payments already made. */
   payments: Payment[];
 }

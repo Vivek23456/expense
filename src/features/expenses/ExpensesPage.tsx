@@ -5,6 +5,7 @@ import { PeoplePanel } from "../../components/PeoplePanel";
 import { UndoToast } from "../../components/UndoToast";
 import { useConfirmTap, useUndo } from "../../hooks/useUndo";
 import { formatShortDate } from "../../lib/dates";
+import { describePayers } from "../../lib/payers";
 import { newId } from "../../lib/storage";
 import { ExpenseForm } from "./components/ExpenseForm";
 import { describeSplit } from "./lib/split";
@@ -19,7 +20,6 @@ export default function ExpensesPage() {
   const clear = useConfirmTap();
 
   const editing = state.expenses.find((e) => e.id === editingId) ?? null;
-  const nameOf = (id: string) => state.people.find((p) => p.id === id)?.name ?? "Someone";
 
   function handleSubmit(expense: NewExpense) {
     if (editing) {
@@ -100,7 +100,7 @@ export default function ExpensesPage() {
                 amountMinor: e.amountMinor,
                 icon: cat.icon,
                 iconLabel: cat.label,
-                meta: `${nameOf(e.paidBy)} paid · ${describeSplit(e.split, state.people)} · ${formatShortDate(e.date)}`,
+                meta: `${describePayers(e.paidBy, state.people)} · ${describeSplit(e.split, state.people)} · ${formatShortDate(e.date)}`,
               };
             })}
             total={ledger.total}

@@ -14,7 +14,7 @@ export function useGroceryBill() {
   const derived = useMemo(() => {
     const split = computeSplit(state.items, state.people);
     // Recorded payments reduce what is still owed.
-    const balances = applyPayments(computeBalances(split, state.paidBy), state.payments);
+    const balances = applyPayments(computeBalances(split, state.paidBy, state.partPayers), state.payments);
     return { split, transfers: settleUp(balances) };
   }, [state]);
 

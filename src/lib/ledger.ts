@@ -1,4 +1,5 @@
 import { sum } from "./money";
+import type { Contributions } from "./payers";
 import type { Person } from "./people";
 import { applyPayments, paymentTotals, type Payment } from "./payments";
 import { settleUp, type Transfer } from "./settle";
@@ -6,7 +7,8 @@ import { settleUp, type Transfer } from "./settle";
 /** One expense, already split: `parts` maps person id → paise they owe for it. */
 export interface LedgerEntry {
   amountMinor: number;
-  paidBy: string;
+  /** Who paid how much; must add up to amountMinor. */
+  paidBy: Contributions;
   category: string;
   parts: ReadonlyMap<string, number>;
 }
@@ -47,9 +49,12 @@ export function buildLedger(
     byCategory.set(e.category, (byCategory.get(e.category) ?? 0) + e.amountMinor);
     if (people.length === 0) continue;
     // Reducers guarantee these invariants; fail loudly rather than show wrong money.
-    if (!paid.has(e.paidBy)) throw new Error("Expense has an unknown payer");
     if (sum([...e.parts.values()]) !== e.amountMinor) throw new Error("Expense parts do not add up");
-    paid.set(e.paidBy, paid.get(e.paidBy)! + e.amountMinor);
+    if (sum(Object.values(e.paidBy)) !== e.amountMinor) throw new Error("Expense payers do not add up");
+    for (const [id, amount] of Object.entries(e.paidBy)) {
+      if (!paid.has(id)) throw new Error("Expense has an unknown payer");
+      paid.set(id, paid.get(id)! + amount);
+    }
     for (const [id, part] of e.parts) {
       if (!share.has(id)) throw new Error("Expense is split with an unknown person");
       share.set(id, share.get(id)! + part);

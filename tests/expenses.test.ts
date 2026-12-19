@@ -101,7 +101,7 @@ describe("inputs", () => {
 const exp = (amountMinor: number, paidBy: string, split: Split): NewExpense => ({
   title: "x",
   amountMinor,
-  paidBy,
+  paidBy: { [paidBy]: amountMinor },
   split,
   category: "party",
   date: "2026-12-19",

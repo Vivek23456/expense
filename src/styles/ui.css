@@ -592,7 +592,7 @@
 /* ---------- Trip: expense form ---------- */
 .ms-expense-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(150px, 1.15fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(150px, 1.15fr) minmax(150px, 1.15fr);
   gap: 10px;
   align-items: start;
 }
@@ -1031,4 +1031,30 @@
 }
 .ms-balance-net.is-zero {
   color: var(--ms-good);
+}
+
+/* ---------- Several payers ---------- */
+.ms-payers {
+  overflow: hidden;
+}
+.ms-rest-btn {
+  font-size: 13px;
+  padding: 2px 6px;
+}
+.ms-paid-so-far {
+  font-weight: 500;
+  font-size: 13px;
+}
+.ms-bill-payers {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ms-bill-payers .ms-link-btn {
+  align-self: flex-start;
+}
+.ms-left-hint {
+  font-size: 13px;
+  margin: 0;
 }

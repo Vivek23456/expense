@@ -1,3 +1,4 @@
+import { cleanContributions, isPayer, validateContributions } from "../../../lib/payers";
 import { addPayment, involvedInPayments, type NewPayment } from "../../../lib/payments";
 import { validatePersonName } from "../../../lib/people";
 import { cleanSplit, hasCustomPart, validateSplit } from "../lib/split";
@@ -25,7 +26,7 @@ export const initialGroup: GroupState = { groupName: DEFAULT_GROUP_NAME, people:
  */
 export function removeBlockedReason(state: GroupState, personId: string): string | null {
   const name = state.people.find((p) => p.id === personId)?.name ?? "This person";
-  const paid = state.expenses.filter((e) => e.paidBy === personId).length;
+  const paid = state.expenses.filter((e) => isPayer(e.paidBy, personId)).length;
   if (paid > 0) return `${name} paid for ${paid} ${paid === 1 ? "expense" : "expenses"}. Delete or reassign first.`;
   const custom = state.expenses.filter((e) => hasCustomPart(e.split, personId)).length;
   if (custom > 0)
@@ -35,12 +36,13 @@ export function removeBlockedReason(state: GroupState, personId: string): string
   return null;
 }
 
-/** Payer must exist and the split must add up exactly; otherwise the expense is rejected. */
+/** Payers and the split must both add up exactly; otherwise the expense is rejected. */
 function sanitise(expense: NewExpense, state: GroupState): NewExpense | null {
-  if (!state.people.some((p) => p.id === expense.paidBy)) return null;
+  const paidBy = cleanContributions(expense.paidBy, state.people);
+  if (validateContributions(expense.amountMinor, paidBy, state.people) !== null) return null;
   const split = cleanSplit(expense.split, state.people);
   if (validateSplit(expense.amountMinor, split, state.people) !== null) return null;
-  return { ...expense, title: expense.title.trim(), split };
+  return { ...expense, title: expense.title.trim(), paidBy, split };
 }
 
 export function groupReducer(state: GroupState, action: GroupAction): GroupState {

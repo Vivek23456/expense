@@ -8,7 +8,7 @@ import type { NewExpense, TripState } from "../src/features/trip/model/types";
 const exp = (amountMinor: number, paidBy: string, splitAmong: string[] = [], category: NewExpense["category"] = "food"): NewExpense => ({
   title: "x",
   amountMinor,
-  paidBy,
+  paidBy: { [paidBy]: amountMinor },
   splitAmong,
   category,
   date: "2026-12-19",

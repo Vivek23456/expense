@@ -1,4 +1,5 @@
 import { MAX_UNIT_PRICE_MINOR } from "../../../lib/money";
+import { validateContributions, type Contributions } from "../../../lib/payers";
 import { parsePayments } from "../../../lib/payments";
 import { isPerson, type Person } from "../../../lib/people";
 import { isInt, isObj, loadJSON, saveJSON } from "../../../lib/storage";
@@ -26,8 +27,8 @@ function isExpense(v: unknown, people: Person[]): v is Expense {
     typeof v.title === "string" &&
     isInt(v.amountMinor, 1, MAX_UNIT_PRICE_MINOR) &&
     CATEGORIES.some((c) => c.id === v.category) &&
-    typeof v.paidBy === "string" &&
-    people.some((p) => p.id === v.paidBy) &&
+    isObj(v.paidBy) &&
+    validateContributions(v.amountMinor as number, v.paidBy as Contributions, people) === null &&
     isSplit(v.split) &&
     validateSplit(v.amountMinor as number, v.split, people) === null &&
     typeof v.date === "string" &&
@@ -35,16 +36,25 @@ function isExpense(v: unknown, people: Person[]): v is Expense {
   );
 }
 
+/** Older saves stored a single payer id; convert it to { id: fullAmount }. */
+function migrateExpense(e: unknown): unknown {
+  if (isObj(e) && typeof e.paidBy === "string" && typeof e.amountMinor === "number") {
+    return { ...e, paidBy: { [e.paidBy]: e.amountMinor } };
+  }
+  return e;
+}
+
 /** Validates untrusted JSON, including that every split still adds up. */
 export function parseGroup(raw: unknown): GroupState {
   if (!isObj(raw) || !Array.isArray(raw.people) || !Array.isArray(raw.expenses)) return initialGroup;
   if (!raw.people.every(isPerson)) return initialGroup;
   const people = raw.people as Person[];
-  if (!raw.expenses.every((e) => isExpense(e, people))) return initialGroup;
+  const expenses = raw.expenses.map(migrateExpense);
+  if (!expenses.every((e) => isExpense(e, people))) return initialGroup;
   const groupName = typeof raw.groupName === "string" ? raw.groupName.slice(0, MAX_GROUP_NAME) : DEFAULT_GROUP_NAME;
   const payments = parsePayments(raw.payments, people);
   if (payments === null) return initialGroup;
-  return { groupName, people, expenses: raw.expenses as Expense[], payments };
+  return { groupName, people, expenses: expenses as Expense[], payments };
 }
 
 export const loadGroup = () => loadJSON(STORAGE_KEY, parseGroup, initialGroup);

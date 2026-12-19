@@ -5,6 +5,7 @@ import type { NewPayment, Payment } from "../../../lib/payments";
 import type { Transfer } from "../../../lib/settle";
 import type { SplitResult } from "../lib/split";
 import type { Person } from "../model/types";
+import { BillPayers } from "./BillPayers";
 
 interface Props {
   people: Person[];
@@ -12,12 +13,24 @@ interface Props {
   split: SplitResult;
   /** Suggested payments for what's STILL owed after recorded payments. */
   transfers: Transfer[];
+  partPayers: Record<string, number>;
+  onSetPartPayer: (id: string, amountMinor: number) => void;
   payments: Payment[];
   onRecordPayment: (payment: NewPayment) => void;
   onRemovePayment: (id: string) => void;
 }
 
-export function SplitSummary({ people, paidBy, split, transfers, payments, onRecordPayment, onRemovePayment }: Props) {
+export function SplitSummary({
+  people,
+  paidBy,
+  split,
+  transfers,
+  partPayers,
+  onSetPartPayer,
+  payments,
+  onRecordPayment,
+  onRemovePayment,
+}: Props) {
   if (people.length === 0) {
     return (
       <section className="ms-card ms-hint">
@@ -57,6 +70,16 @@ export function SplitSummary({ people, paidBy, split, transfers, payments, onRec
           );
         })}
       </ul>
+
+      {people.length >= 2 && (
+        <BillPayers
+          people={people}
+          total={split.total}
+          paidBy={paidBy}
+          partPayers={partPayers}
+          onSetPartPayer={onSetPartPayer}
+        />
+      )}
 
       <h2 className="ms-card-title ms-mt">Settle up</h2>
       {split.total === 0 && payments.length === 0 ? (
