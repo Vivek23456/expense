@@ -1,0 +1,81 @@
+import { normaliseSharers, toggleSharer, validatePersonName } from "../../../lib/people";
+import type { BillState, GroceryItem, NewItem } from "./types";
+
+export type BillAction =
+  | { type: "item/add"; item: NewItem; id: string }
+  | { type: "item/update"; id: string; changes: NewItem }
+  | { type: "item/remove"; id: string }
+  | { type: "item/restore"; item: GroceryItem; index: number }
+  | { type: "item/toggleSharer"; itemId: string; personId: string }
+  | { type: "items/clear" }
+  | { type: "person/add"; id: string; name: string }
+  | { type: "person/remove"; id: string }
+  | { type: "paidBy/set"; id: string | null };
+
+export const initialState: BillState = { items: [], people: [], paidBy: null };
+
+export function billReducer(state: BillState, action: BillAction): BillState {
+  switch (action.type) {
+    case "item/add":
+      return {
+        ...state,
+        items: [...state.items, { ...action.item, name: action.item.name.trim(), id: action.id, sharedBy: [] }],
+      };
+
+    case "item/update":
+      return {
+        ...state,
+        items: state.items.map((i) =>
+          i.id === action.id ? { ...i, ...action.changes, name: action.changes.name.trim() } : i,
+        ),
+      };
+
+    case "item/remove":
+      return { ...state, items: state.items.filter((i) => i.id !== action.id) };
+
+    case "item/restore": {
+      if (state.items.some((i) => i.id === action.item.id)) return state;
+      const items = [...state.items];
+      items.splice(Math.min(Math.max(action.index, 0), items.length), 0, {
+        ...action.item,
+        sharedBy: normaliseSharers(action.item.sharedBy, state.people),
+      });
+      return { ...state, items };
+    }
+
+    case "item/toggleSharer":
+      return {
+        ...state,
+        items: state.items.map((item) => {
+          if (item.id !== action.itemId) return item;
+          // null = would leave nobody sharing the item: ignore.
+          const next = toggleSharer(item.sharedBy, action.personId, state.people);
+          return next === null ? item : { ...item, sharedBy: next };
+        }),
+      };
+
+    case "items/clear":
+      return { ...state, items: [] };
+
+    case "person/add": {
+      if (validatePersonName(action.name, state.people) !== null) return state;
+      const people = [...state.people, { id: action.id, name: action.name.trim() }];
+      // Items shared by "everyone" include the new person; items with a specific
+      // selection keep that selection. The first person added becomes the payer.
+      return { ...state, people, paidBy: state.paidBy ?? action.id };
+    }
+
+    case "person/remove": {
+      const people = state.people.filter((p) => p.id !== action.id);
+      return {
+        ...state,
+        people,
+        items: state.items.map((i) => ({ ...i, sharedBy: normaliseSharers(i.sharedBy, people) })),
+        paidBy: state.paidBy === action.id ? (people[0]?.id ?? null) : state.paidBy,
+      };
+    }
+
+    case "paidBy/set":
+      return { ...state, paidBy: action.id };
+  }
+}
