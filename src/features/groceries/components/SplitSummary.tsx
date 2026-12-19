@@ -1,18 +1,23 @@
 import { motion } from "motion/react";
+import { AnimatedAmount } from "../../../components/AnimatedAmount";
+import { SettleUp } from "../../../components/SettleUp";
+import type { NewPayment, Payment } from "../../../lib/payments";
 import type { Transfer } from "../../../lib/settle";
-import { SettleUpList } from "../../../components/SettleUpList";
 import type { SplitResult } from "../lib/split";
 import type { Person } from "../model/types";
-import { AnimatedAmount } from "../../../components/AnimatedAmount";
 
 interface Props {
   people: Person[];
   paidBy: string | null;
   split: SplitResult;
+  /** Suggested payments for what's STILL owed after recorded payments. */
   transfers: Transfer[];
+  payments: Payment[];
+  onRecordPayment: (payment: NewPayment) => void;
+  onRemovePayment: (id: string) => void;
 }
 
-export function SplitSummary({ people, paidBy, split, transfers }: Props) {
+export function SplitSummary({ people, paidBy, split, transfers, payments, onRecordPayment, onRemovePayment }: Props) {
   if (people.length === 0) {
     return (
       <section className="ms-card ms-hint">
@@ -21,8 +26,7 @@ export function SplitSummary({ people, paidBy, split, transfers }: Props) {
     );
   }
 
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
-  const payer = paidBy ? nameOf(paidBy) : null;
+  const payer = people.find((p) => p.id === paidBy)?.name ?? "the payer";
 
   return (
     <section className="ms-card" aria-label="Split summary">
@@ -55,12 +59,17 @@ export function SplitSummary({ people, paidBy, split, transfers }: Props) {
       </ul>
 
       <h2 className="ms-card-title ms-mt">Settle up</h2>
-      {split.total === 0 ? (
+      {split.total === 0 && payments.length === 0 ? (
         <p className="ms-muted">Nothing to settle yet.</p>
-      ) : transfers.length === 0 ? (
-        <p className="ms-muted">All settled — {payer ?? "the payer"} covered only their own share.</p>
       ) : (
-        <SettleUpList transfers={transfers} people={people} />
+        <SettleUp
+          people={people}
+          transfers={transfers}
+          payments={payments}
+          onRecord={onRecordPayment}
+          onRemovePayment={onRemovePayment}
+          nothingOwedText={`All settled — ${payer} covered only their own share.`}
+        />
       )}
     </section>
   );

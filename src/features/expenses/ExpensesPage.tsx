@@ -128,6 +128,9 @@ export default function ExpensesPage() {
             people={state.people}
             ledger={ledger}
             categories={CATEGORIES}
+            payments={state.payments}
+            onRecordPayment={(payment) => dispatch({ type: "payment/add", id: newId(), payment })}
+            onRemovePayment={(id) => dispatch({ type: "payment/remove", id })}
             noPeopleText="Add the people sharing these expenses to start splitting."
           />
         </aside>

@@ -1,5 +1,6 @@
 import { sum } from "./money";
 import type { Person } from "./people";
+import { applyPayments, paymentTotals, type Payment } from "./payments";
 import { settleUp, type Transfer } from "./settle";
 
 /** One expense, already split: `parts` maps person id → paise they owe for it. */
@@ -17,14 +18,25 @@ export interface Ledger {
   paid: Map<string, number>;
   /** Each person's fair share of the expenses they took part in. */
   share: Map<string, number>;
-  /** paid − share: positive gets money back, negative owes. Always sums to zero. */
+  /** Settle-up payments each person has sent / received so far. */
+  sent: Map<string, number>;
+  received: Map<string, number>;
+  /**
+   * What's STILL outstanding after payments: paid − share + sent − received.
+   * Positive = still gets money back, negative = still owes. Always sums to zero.
+   */
   balance: Map<string, number>;
   byCategory: Map<string, number>;
+  /** Fewest payments that settle the REMAINING balances. */
   transfers: Transfer[];
 }
 
 /** Shared by every multi-payer calculator (trip, any expense, …). */
-export function buildLedger(entries: readonly LedgerEntry[], people: readonly Person[]): Ledger {
+export function buildLedger(
+  entries: readonly LedgerEntry[],
+  people: readonly Person[],
+  payments: readonly Payment[] = [],
+): Ledger {
   const zero = () => new Map<string, number>(people.map((p) => [p.id, 0]));
   const paid = zero();
   const share = zero();
@@ -44,6 +56,8 @@ export function buildLedger(entries: readonly LedgerEntry[], people: readonly Pe
     }
   }
 
-  const balance = new Map<string, number>(people.map((p) => [p.id, paid.get(p.id)! - share.get(p.id)!]));
-  return { total, paid, share, balance, byCategory, transfers: settleUp(balance) };
+  const beforePayments = new Map<string, number>(people.map((p) => [p.id, paid.get(p.id)! - share.get(p.id)!]));
+  const balance = applyPayments(beforePayments, payments);
+  const { sent, received } = paymentTotals(payments);
+  return { total, paid, share, sent, received, balance, byCategory, transfers: settleUp(balance) };
 }

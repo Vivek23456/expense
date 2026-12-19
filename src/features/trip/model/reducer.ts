@@ -1,3 +1,4 @@
+import { addPayment, involvedInPayments, type NewPayment } from "../../../lib/payments";
 import { normaliseSharers, validatePersonName } from "../../../lib/people";
 import type { Expense, NewExpense, TripState } from "./types";
 
@@ -8,18 +9,23 @@ export type TripAction =
   | { type: "expense/remove"; id: string }
   | { type: "expense/restore"; expense: Expense; index: number }
   | { type: "expenses/clear" }
+  | { type: "payment/add"; id: string; payment: NewPayment }
+  | { type: "payment/remove"; id: string }
   | { type: "person/add"; id: string; name: string }
   | { type: "person/remove"; id: string };
 
 export const MAX_TRIP_NAME = 50;
-export const initialTrip: TripState = { tripName: "My trip", people: [], expenses: [] };
+export const initialTrip: TripState = { tripName: "My trip", people: [], expenses: [], payments: [] };
 
 /** A person who paid for something cannot be removed, or that money would vanish from the totals. */
 export function removeBlockedReason(state: TripState, personId: string): string | null {
-  const count = state.expenses.filter((e) => e.paidBy === personId).length;
-  if (count === 0) return null;
   const name = state.people.find((p) => p.id === personId)?.name ?? "This person";
-  return `${name} paid for ${count} ${count === 1 ? "expense" : "expenses"}. Delete or reassign ${count === 1 ? "it" : "them"} first.`;
+  const count = state.expenses.filter((e) => e.paidBy === personId).length;
+  if (count > 0)
+    return `${name} paid for ${count} ${count === 1 ? "expense" : "expenses"}. Delete or reassign ${count === 1 ? "it" : "them"} first.`;
+  const pays = involvedInPayments(state.payments, personId);
+  if (pays > 0) return `${name} is part of ${pays} recorded ${pays === 1 ? "payment" : "payments"}. Remove ${pays === 1 ? "it" : "them"} first.`;
+  return null;
 }
 
 /** Ensures the payer exists and the split list is valid; returns null when the expense can't be stored. */
@@ -57,7 +63,14 @@ export function tripReducer(state: TripState, action: TripAction): TripState {
     }
 
     case "expenses/clear":
-      return { ...state, expenses: [] };
+      // Payments only make sense against expenses, so clearing starts the trip fresh.
+      return { ...state, expenses: [], payments: [] };
+
+    case "payment/add":
+      return { ...state, payments: addPayment(state.payments, action.id, action.payment, state.people) };
+
+    case "payment/remove":
+      return { ...state, payments: state.payments.filter((p) => p.id !== action.id) };
 
     case "person/add":
       if (validatePersonName(action.name, state.people) !== null) return state;

@@ -1,3 +1,4 @@
+import { addPayment, involvedInPayments, type NewPayment } from "../../../lib/payments";
 import { validatePersonName } from "../../../lib/people";
 import { cleanSplit, hasCustomPart, validateSplit } from "../lib/split";
 import type { Expense, GroupState, NewExpense } from "./types";
@@ -9,12 +10,14 @@ export type GroupAction =
   | { type: "expense/remove"; id: string }
   | { type: "expense/restore"; expense: Expense; index: number }
   | { type: "expenses/clear" }
+  | { type: "payment/add"; id: string; payment: NewPayment }
+  | { type: "payment/remove"; id: string }
   | { type: "person/add"; id: string; name: string }
   | { type: "person/remove"; id: string };
 
 export const MAX_GROUP_NAME = 50;
 export const DEFAULT_GROUP_NAME = "Shared expenses";
-export const initialGroup: GroupState = { groupName: DEFAULT_GROUP_NAME, people: [], expenses: [] };
+export const initialGroup: GroupState = { groupName: DEFAULT_GROUP_NAME, people: [], expenses: [], payments: [] };
 
 /**
  * Removing someone who paid, or who has a custom amount / % / shares in an expense,
@@ -27,6 +30,8 @@ export function removeBlockedReason(state: GroupState, personId: string): string
   const custom = state.expenses.filter((e) => hasCustomPart(e.split, personId)).length;
   if (custom > 0)
     return `${name} has a custom share in ${custom} ${custom === 1 ? "expense" : "expenses"}. Edit ${custom === 1 ? "it" : "them"} first.`;
+  const pays = involvedInPayments(state.payments, personId);
+  if (pays > 0) return `${name} is part of ${pays} recorded ${pays === 1 ? "payment" : "payments"}. Remove ${pays === 1 ? "it" : "them"} first.`;
   return null;
 }
 
@@ -67,7 +72,14 @@ export function groupReducer(state: GroupState, action: GroupAction): GroupState
     }
 
     case "expenses/clear":
-      return { ...state, expenses: [] };
+      // Payments only make sense against expenses, so clearing starts fresh.
+      return { ...state, expenses: [], payments: [] };
+
+    case "payment/add":
+      return { ...state, payments: addPayment(state.payments, action.id, action.payment, state.people) };
+
+    case "payment/remove":
+      return { ...state, payments: state.payments.filter((p) => p.id !== action.id) };
 
     case "person/add":
       if (validatePersonName(action.name, state.people) !== null) return state;

@@ -136,6 +136,9 @@ export default function TripPage() {
             people={state.people}
             ledger={ledger}
             categories={CATEGORIES}
+            payments={state.payments}
+            onRecordPayment={(payment) => dispatch({ type: "payment/add", id: newId(), payment })}
+            onRemovePayment={(id) => dispatch({ type: "payment/remove", id })}
             noPeopleText="Add everyone on the trip to start splitting."
           />
         </aside>

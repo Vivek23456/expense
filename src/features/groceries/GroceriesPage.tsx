@@ -7,6 +7,7 @@ import { GroceryForm } from "./components/GroceryForm";
 import { GroceryList } from "./components/GroceryList";
 import { SplitSummary } from "./components/SplitSummary";
 import type { GroceryItem, NewItem } from "./model/types";
+import { removeBlockedReason } from "./model/reducer";
 import { useGroceryBill } from "./model/useGroceryBill";
 
 export default function GroceriesPage() {
@@ -98,9 +99,18 @@ export default function GroceriesPage() {
             paidBy={state.paidBy}
             onAdd={(name) => dispatch({ type: "person/add", id: newId(), name })}
             onRemove={(id) => dispatch({ type: "person/remove", id })}
+            removeBlockedReason={(id) => removeBlockedReason(state, id)}
             onSetPaidBy={(id) => dispatch({ type: "paidBy/set", id })}
           />
-          <SplitSummary people={state.people} paidBy={state.paidBy} split={split} transfers={transfers} />
+          <SplitSummary
+            people={state.people}
+            paidBy={state.paidBy}
+            split={split}
+            transfers={transfers}
+            payments={state.payments}
+            onRecordPayment={(payment) => dispatch({ type: "payment/add", id: newId(), payment })}
+            onRemovePayment={(id) => dispatch({ type: "payment/remove", id })}
+          />
         </aside>
       </div>
 

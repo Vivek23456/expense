@@ -9,7 +9,10 @@ export function useTrip() {
 
   useEffect(() => saveTrip(state), [state]);
 
-  const ledger = useMemo(() => computeLedger(state.expenses, state.people), [state.expenses, state.people]);
+  const ledger = useMemo(
+    () => computeLedger(state.expenses, state.people, state.payments),
+    [state.expenses, state.people, state.payments],
+  );
 
   return { state, dispatch, ledger };
 }

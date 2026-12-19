@@ -1,3 +1,4 @@
+import type { Payment } from "../../../lib/payments";
 import type { Person } from "../../../lib/people";
 
 export type { Person };
@@ -22,6 +23,8 @@ export interface BillState {
   people: Person[];
   /** Person id of whoever paid the grocery bill. */
   paidBy: string | null;
+  /** Settle-up payments already made. */
+  payments: Payment[];
 }
 
 export type NewItem = Omit<GroceryItem, "id" | "sharedBy">;

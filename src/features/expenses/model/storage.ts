@@ -1,4 +1,5 @@
 import { MAX_UNIT_PRICE_MINOR } from "../../../lib/money";
+import { parsePayments } from "../../../lib/payments";
 import { isPerson, type Person } from "../../../lib/people";
 import { isInt, isObj, loadJSON, saveJSON } from "../../../lib/storage";
 import { validateSplit, type Split } from "../lib/split";
@@ -41,7 +42,9 @@ export function parseGroup(raw: unknown): GroupState {
   const people = raw.people as Person[];
   if (!raw.expenses.every((e) => isExpense(e, people))) return initialGroup;
   const groupName = typeof raw.groupName === "string" ? raw.groupName.slice(0, MAX_GROUP_NAME) : DEFAULT_GROUP_NAME;
-  return { groupName, people, expenses: raw.expenses as Expense[] };
+  const payments = parsePayments(raw.payments, people);
+  if (payments === null) return initialGroup;
+  return { groupName, people, expenses: raw.expenses as Expense[], payments };
 }
 
 export const loadGroup = () => loadJSON(STORAGE_KEY, parseGroup, initialGroup);

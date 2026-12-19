@@ -1,4 +1,5 @@
 import { MAX_UNIT_PRICE_MINOR } from "../../../lib/money";
+import { parsePayments } from "../../../lib/payments";
 import { isPerson, type Person } from "../../../lib/people";
 import { isInt, isObj, loadJSON, saveJSON } from "../../../lib/storage";
 import { initialTrip, MAX_TRIP_NAME } from "./reducer";
@@ -29,8 +30,10 @@ export function parseTrip(raw: unknown): TripState {
   if (!raw.people.every(isPerson)) return initialTrip;
   const people = raw.people as Person[];
   if (!raw.expenses.every((e) => isExpense(e, people))) return initialTrip;
+  const payments = parsePayments(raw.payments, people);
+  if (payments === null) return initialTrip;
   const tripName = typeof raw.tripName === "string" ? raw.tripName.slice(0, MAX_TRIP_NAME) : initialTrip.tripName;
-  return { tripName, people, expenses: raw.expenses as Expense[] };
+  return { tripName, people, expenses: raw.expenses as Expense[], payments };
 }
 
 export const loadTrip = () => loadJSON(STORAGE_KEY, parseTrip, initialTrip);

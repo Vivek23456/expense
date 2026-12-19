@@ -1,4 +1,5 @@
 import { MAX_QTY_MILLI, MAX_UNIT_PRICE_MINOR } from "../../../lib/money";
+import { parsePayments } from "../../../lib/payments";
 import { isPerson, type Person } from "../../../lib/people";
 import { isInt, isObj, loadJSON, saveJSON } from "../../../lib/storage";
 import { initialState } from "./reducer";
@@ -26,7 +27,9 @@ export function parseState(raw: unknown): BillState {
   const people = raw.people as Person[];
   const paidBy =
     typeof raw.paidBy === "string" && people.some((p) => p.id === raw.paidBy) ? raw.paidBy : (people[0]?.id ?? null);
-  return { items: raw.items as GroceryItem[], people, paidBy };
+  const payments = parsePayments(raw.payments, people);
+  if (payments === null) return initialState;
+  return { items: raw.items as GroceryItem[], people, paidBy, payments };
 }
 
 export const loadState = () => loadJSON(STORAGE_KEY, parseState, initialState);

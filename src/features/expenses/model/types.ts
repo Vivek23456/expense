@@ -1,3 +1,4 @@
+import type { Payment } from "../../../lib/payments";
 import type { Person } from "../../../lib/people";
 import type { Split } from "../lib/split";
 
@@ -36,4 +37,6 @@ export interface GroupState {
   groupName: string;
   people: Person[];
   expenses: Expense[];
+  /** Settle-up payments already made. */
+  payments: Payment[];
 }

@@ -1,3 +1,4 @@
+import { addPayment, involvedInPayments, type NewPayment } from "../../../lib/payments";
 import { normaliseSharers, toggleSharer, validatePersonName } from "../../../lib/people";
 import type { BillState, GroceryItem, NewItem } from "./types";
 
@@ -8,11 +9,21 @@ export type BillAction =
   | { type: "item/restore"; item: GroceryItem; index: number }
   | { type: "item/toggleSharer"; itemId: string; personId: string }
   | { type: "items/clear" }
+  | { type: "payment/add"; id: string; payment: NewPayment }
+  | { type: "payment/remove"; id: string }
   | { type: "person/add"; id: string; name: string }
   | { type: "person/remove"; id: string }
   | { type: "paidBy/set"; id: string | null };
 
-export const initialState: BillState = { items: [], people: [], paidBy: null };
+export const initialState: BillState = { items: [], people: [], paidBy: null, payments: [] };
+
+/** Someone who's part of a recorded payment can't be removed, or that money would vanish. */
+export function removeBlockedReason(state: BillState, personId: string): string | null {
+  const pays = involvedInPayments(state.payments, personId);
+  if (pays === 0) return null;
+  const name = state.people.find((p) => p.id === personId)?.name ?? "This person";
+  return `${name} is part of ${pays} recorded ${pays === 1 ? "payment" : "payments"}. Remove ${pays === 1 ? "it" : "them"} first.`;
+}
 
 export function billReducer(state: BillState, action: BillAction): BillState {
   switch (action.type) {
@@ -55,7 +66,14 @@ export function billReducer(state: BillState, action: BillAction): BillState {
       };
 
     case "items/clear":
-      return { ...state, items: [] };
+      // Payments only make sense against the bill, so clearing starts fresh.
+      return { ...state, items: [], payments: [] };
+
+    case "payment/add":
+      return { ...state, payments: addPayment(state.payments, action.id, action.payment, state.people) };
+
+    case "payment/remove":
+      return { ...state, payments: state.payments.filter((p) => p.id !== action.id) };
 
     case "person/add": {
       if (validatePersonName(action.name, state.people) !== null) return state;
@@ -66,6 +84,7 @@ export function billReducer(state: BillState, action: BillAction): BillState {
     }
 
     case "person/remove": {
+      if (removeBlockedReason(state, action.id) !== null) return state;
       const people = state.people.filter((p) => p.id !== action.id);
       return {
         ...state,

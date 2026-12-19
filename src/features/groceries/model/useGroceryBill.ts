@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer } from "react";
+import { applyPayments } from "../../../lib/payments";
 import { settleUp } from "../../../lib/settle";
 import { computeBalances, computeSplit } from "../lib/split";
 import { billReducer } from "./reducer";
@@ -12,7 +13,8 @@ export function useGroceryBill() {
 
   const derived = useMemo(() => {
     const split = computeSplit(state.items, state.people);
-    const balances = computeBalances(split, state.paidBy);
+    // Recorded payments reduce what is still owed.
+    const balances = applyPayments(computeBalances(split, state.paidBy), state.payments);
     return { split, transfers: settleUp(balances) };
   }, [state]);
 

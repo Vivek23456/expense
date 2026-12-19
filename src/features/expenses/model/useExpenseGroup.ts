@@ -20,8 +20,9 @@ export function useExpenseGroup() {
           parts: computeParts(e.amountMinor, e.split, state.people, index),
         })),
         state.people,
+        state.payments,
       ),
-    [state.expenses, state.people],
+    [state.expenses, state.people, state.payments],
   );
 
   return { state, dispatch, ledger };

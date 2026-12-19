@@ -892,3 +892,143 @@
     font-size: 13px;
   }
 }
+
+/* ---------- Settle up: payments ---------- */
+.ms-settle {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ms-transfer-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.ms-transfer-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ms-transfer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ms-btn-sm {
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 8px;
+}
+.ms-btn-good {
+  background: var(--ms-good);
+  color: #fff;
+}
+.ms-btn-good:hover {
+  filter: brightness(1.08);
+}
+
+.ms-partial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+}
+.ms-page .ms-partial input {
+  padding: 6px 10px 6px 26px;
+  text-align: right;
+}
+.ms-partial-error {
+  grid-column: 1 / -1;
+}
+.ms-partial-error .ms-error {
+  margin: 0;
+}
+
+.ms-settled {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ms-good);
+  background: color-mix(in srgb, var(--ms-good) 12%, transparent);
+}
+
+.ms-custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ms-custom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.ms-custom-grid .ms-price-group {
+  grid-column: 1 / -1;
+}
+.ms-page .ms-custom-grid input {
+  padding-left: 26px;
+  text-align: right;
+}
+.ms-custom-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ms-subtitle {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text);
+}
+
+.ms-payments {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ms-payment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+  color: var(--text-h);
+  overflow: hidden;
+}
+.ms-payment-check {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ms-good);
+}
+.ms-payment-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ms-payment .ms-icon-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+}
+.ms-balance-net.is-zero {
+  color: var(--ms-good);
+}

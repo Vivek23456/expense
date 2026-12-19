@@ -1,3 +1,4 @@
+import type { Payment } from "../../../lib/payments";
 import type { Person } from "../../../lib/people";
 
 export type { Person };
@@ -35,4 +36,6 @@ export interface TripState {
   tripName: string;
   people: Person[];
   expenses: Expense[];
+  /** Settle-up payments already made. */
+  payments: Payment[];
 }
