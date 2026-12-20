@@ -5,7 +5,7 @@ import { isInt, isObj, loadJSON, saveJSON } from "../../../lib/storage";
 import { initialState } from "./reducer";
 import { UNITS, type BillState, type GroceryItem } from "./types";
 
-const STORAGE_KEY = "moneysplit.groceries.v1";
+export const STORAGE_KEY = "moneysplit.groceries.v1";
 
 function isItem(v: unknown): v is GroceryItem {
   return (
@@ -13,7 +13,7 @@ function isItem(v: unknown): v is GroceryItem {
     typeof v.id === "string" &&
     typeof v.name === "string" &&
     isInt(v.qtyMilli, 1, MAX_QTY_MILLI) &&
-    isInt(v.unitPriceMinor, 1, MAX_UNIT_PRICE_MINOR) &&
+    isInt(v.unitPriceMinor, 0, MAX_UNIT_PRICE_MINOR) &&
     (UNITS as readonly unknown[]).includes(v.unit) &&
     Array.isArray(v.sharedBy) &&
     v.sharedBy.every((s) => typeof s === "string")

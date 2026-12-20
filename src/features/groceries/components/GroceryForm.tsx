@@ -19,14 +19,15 @@ export function GroceryForm({ editing, onSubmit, onCancelEdit }: Props) {
   const [name, setName] = useState(editing?.name ?? "");
   const [qty, setQty] = useState(editing ? formatQuantity(editing.qtyMilli) : "1");
   const [unit, setUnit] = useState<Unit>(editing?.unit ?? "pc");
-  const [price, setPrice] = useState(editing ? minorToInput(editing.unitPriceMinor) : "");
+  const [price, setPrice] = useState(editing && editing.unitPriceMinor > 0 ? minorToInput(editing.unitPriceMinor) : "");
   const [showErrors, setShowErrors] = useState(false);
 
   const trimmed = name.trim();
   const nameError = trimmed === "" ? "Enter an item name" : trimmed.length > MAX_ITEM_NAME ? "Name is too long" : null;
   const qtyResult = parseQuantity(qty);
-  const priceResult = parsePrice(price);
-  const preview = qtyResult.ok && priceResult.ok ? lineCost(priceResult.value, qtyResult.value) : null;
+  // Price is optional: leave it blank to jot an item down like a note (counts as ₹0).
+  const priceResult = price.trim() === "" ? ({ ok: true, value: 0 } as const) : parsePrice(price);
+  const preview = qtyResult.ok && priceResult.ok && priceResult.value > 0 ? lineCost(priceResult.value, qtyResult.value) : null;
 
   const errors = {
     name: showErrors ? nameError : null,
@@ -87,14 +88,14 @@ export function GroceryForm({ editing, onSubmit, onCancelEdit }: Props) {
           </div>
         </Field>
 
-        <Field id={`${uid}-price`} label={`Price / ${unit}`} error={errors.price} className="ms-f-price">
+        <Field id={`${uid}-price`} label={`Price / ${unit} (optional)`} error={errors.price} className="ms-f-price">
           <div className="ms-price-group">
             <span className="ms-currency" aria-hidden="true">₹</span>
             <input
               id={`${uid}-price`}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="0.00"
+              placeholder="optional"
               inputMode="decimal"
               autoComplete="off"
               aria-invalid={!!errors.price}

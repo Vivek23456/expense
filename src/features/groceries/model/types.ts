@@ -12,7 +12,7 @@ export interface GroceryItem {
   /** Quantity in thousandths of a unit (1.5 kg → 1500). */
   qtyMilli: number;
   unit: Unit;
-  /** Price per unit in paise. */
+  /** Price per unit in paise; 0 when the price was left blank. */
   unitPriceMinor: number;
   /** Person ids sharing this item. EMPTY means "everyone" (so new people are included automatically). */
   sharedBy: string[];

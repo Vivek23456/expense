@@ -86,7 +86,8 @@ function GroceryRow({ item, people, isEditing, onEdit, onRemove, onToggleSharer 
       <div className="ms-row-main">
         <div className="ms-row-name">{item.name}</div>
         <div className="ms-row-meta">
-          {formatQuantity(item.qtyMilli)} {item.unit} × {formatMoney(item.unitPriceMinor)}
+          {formatQuantity(item.qtyMilli)} {item.unit}
+          {item.unitPriceMinor > 0 ? <> × {formatMoney(item.unitPriceMinor)}</> : " · no price"}
         </div>
 
         {people.length >= 2 && (
@@ -113,7 +114,7 @@ function GroceryRow({ item, people, isEditing, onEdit, onRemove, onToggleSharer 
       </div>
 
       <div className="ms-row-side">
-        <div className="ms-row-cost">{formatMoney(cost)}</div>
+        <div className="ms-row-cost">{item.unitPriceMinor > 0 ? formatMoney(cost) : "—"}</div>
         <div className="ms-row-actions">
           <button type="button" className="ms-icon-btn" onClick={onEdit} aria-label={`Edit ${item.name}`} title="Edit">
             <svg viewBox="0 0 24 24" aria-hidden="true">

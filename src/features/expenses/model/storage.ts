@@ -7,7 +7,7 @@ import { validateSplit, type Split } from "../lib/split";
 import { DEFAULT_GROUP_NAME, initialGroup, MAX_GROUP_NAME } from "./reducer";
 import { CATEGORIES, type Expense, type GroupState } from "./types";
 
-const STORAGE_KEY = "moneysplit.expenses.v1";
+export const STORAGE_KEY = "moneysplit.expenses.v1";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isSplit(v: unknown): v is Split {

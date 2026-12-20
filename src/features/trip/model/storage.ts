@@ -6,7 +6,7 @@ import { isInt, isObj, loadJSON, saveJSON } from "../../../lib/storage";
 import { initialTrip, MAX_TRIP_NAME } from "./reducer";
 import { CATEGORIES, type Expense, type TripState } from "./types";
 
-const STORAGE_KEY = "moneysplit.trip.v1";
+export const STORAGE_KEY = "moneysplit.trip.v1";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isExpense(v: unknown, people: Person[]): v is Expense {
